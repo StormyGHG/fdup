@@ -67,7 +67,33 @@ fn main() -> io::Result<()> {
             Ok(())
         },
 
-        Commands::Content { .. } => {
+        Commands::Content { path, search_path, recursive } => {
+            // Get the hash of the specified file
+            let hash = match scanner::get_hash(&path) {
+                Ok(h) => h,
+                Err(e) => {
+                    eprintln!("Error reading file hash: {}", e);
+                    std::process::exit(1);
+                }
+            };
+
+            // Get the size of the specified file for filtering
+            let size = match scanner::get_size(&path) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("Error reading file size: {}", e);
+                    std::process::exit(1);
+                }
+            };
+
+            // Search for files with matching content hash and size
+            let hits = scanner::search_content(&search_path, recursive, size, &hash)?;
+
+            println!("\n{} Duplicates found: ", hits.len());
+            for hit in hits
+            {
+                println!("{}", hit.display());
+            }
 
             Ok(())
         },
