@@ -2,43 +2,46 @@
 
 
 
-
 mod scanner;
 
 
 
-use std::{path::{Path, PathBuf}};
+
+use std::{path::PathBuf, io};
 use clap::{Parser, Subcommand};
-use rayon::prelude::*;
-use walkdir::WalkDir;
+
+
 
 
 
 #[derive(Parser)]
-#[command(name = "fdup", version, about = "Find a duplicate either by anem or content")]
-struct Cli
-{
-    command : Commands,
+#[command(name = "fdup", version, about = "Find a duplicate either by name or content")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
 }
 
 
 
-[derive(subcommand)]
-enum Commands
-{
+
+#[derive(Subcommand)]
+enum Commands {
     Name {
-        name : String,
-        search_path : PathBuf,
+        name: String,
+        search_path: PathBuf,
 
-        #[arg(short, long, default_value_f = false, description = "Search directory recursive")]
-        recursive : bool,
+        #[arg(short, long, default_value_t = false, help = "Search directory recursively")]
+        recursive: bool,
     },
-    Content {
-        path : PathBuf,
-        search_path : PathBuf,
 
-        #[arg(short, long, default_value_f = false, description = "Search directory recursive")]
-        recursive : bool,
+
+
+    Content {
+        path: PathBuf,
+        search_path: PathBuf,
+
+        #[arg(short, long, default_value_t = false, help = "Search directory recursively")]
+        recursive: bool,
     },
 }
 
@@ -48,18 +51,23 @@ enum Commands
 
 
 
+fn main() -> io::Result<()> {
+    let cli = Cli::parse();
 
+    match cli.command {
+        Commands::Name { name, search_path, recursive } => {
+            let hits : Vec<PathBuf> = scanner::search_for_name(&search_path, &name, recursive);
 
+            println!("\n{} Duplicates found: ", hits.len());
+            for hit in hits
+            {
+                println!("{}", hit.display());
+            }
 
-fn main() -> Result<()>
-{
-    let cli = cli::parse();
+            Ok(())
+        },
 
-
-    match cli.command
-    {
-        Commands::Name {name, search_path, recursive} => {
-
+        Commands::Content { .. } => {
 
             Ok(())
         },
